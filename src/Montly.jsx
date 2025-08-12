@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "./Context/AuthContext";
 
-const getStorageKey = (userId) => `lunchMealsByDate_${userId}`;
+const STORAGE_KEY = "lunchMealsByDate";
 
 function getDaysInMonth(year, month) {
   const date = new Date(year, month, 1);
@@ -22,51 +21,35 @@ export default function MonthlySummary() {
   const [month, setMonth] = useState(now.getMonth());
   const [loading, setLoading] = useState(true);
   const [mealTotals, setMealTotals] = useState({ morning: 0, noon: 0, night: 0 });
-  const { currentUser, logout } = useAuth();
-
-  const STORAGE_KEY = getStorageKey(currentUser?.id);
 
   useEffect(() => {
-    const loadData = () => {
-      try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        setMealsByDate(stored ? JSON.parse(stored) : {});
-      } catch (error) {
-        console.error("Failed to load data:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    
-    loadData();
-  }, [STORAGE_KEY]);
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      setMealsByDate(stored ? JSON.parse(stored) : {});
+    } catch (error) {
+      console.error("Failed to load data:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const daysInMonth = getDaysInMonth(year, month);
 
   const calcDailyTotal = (date) => {
     const meals = mealsByDate[date] || {};
-    return (
-      (meals.morning || 0) +
-      (meals.noon || 0) +
-      (meals.night || 0)
-    );
+    return (meals.morning || 0) + (meals.noon || 0) + (meals.night || 0);
   };
 
-  const monthlyTotal = daysInMonth.reduce(
-    (sum, d) => sum + calcDailyTotal(d),
-    0
-  );
+  const monthlyTotal = daysInMonth.reduce((sum, d) => sum + calcDailyTotal(d), 0);
 
   useEffect(() => {
     const totals = { morning: 0, noon: 0, night: 0 };
-    
     daysInMonth.forEach(date => {
       const meals = mealsByDate[date] || {};
       totals.morning += meals.morning || 0;
       totals.noon += meals.noon || 0;
       totals.night += meals.night || 0;
     });
-    
     setMealTotals(totals);
   }, [mealsByDate, year, month]);
 
@@ -90,9 +73,7 @@ export default function MonthlySummary() {
     });
   }
 
-  const monthName = new Date(year, month).toLocaleString("default", {
-    month: "long",
-  });
+  const monthName = new Date(year, month).toLocaleString("default", { month: "long" });
 
   const today = new Date();
   const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
@@ -113,7 +94,7 @@ export default function MonthlySummary() {
             Monthly Expense Summary
           </h1>
           <p className="text-lg text-indigo-600 max-w-2xl mx-auto">
-            {currentUser?.name}'s meal expenses breakdown
+            Meal expenses breakdown
           </p>
         </header>
 
@@ -128,17 +109,8 @@ export default function MonthlySummary() {
               </svg>
               Back to Daily
             </button>
-            <button
-              onClick={logout}
-              className="flex items-center text-indigo-600 hover:text-indigo-800 transition-colors"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clipRule="evenodd" />
-              </svg>
-              Logout
-            </button>
           </div>
-          
+
           <div className="flex items-center space-x-6">
             <button
               onClick={prevMonth}

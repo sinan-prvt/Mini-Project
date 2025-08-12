@@ -1,48 +1,19 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from "react";
 
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
+  // If you still want a "user" state for future use, keep this.
   const [currentUser, setCurrentUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const user = localStorage.getItem('currentUser');
-    if (user) {
-      setCurrentUser(JSON.parse(user));
-    }
-    setLoading(false);
-  }, []);
-
-  const login = (userData) => {
-    localStorage.setItem('currentUser', JSON.stringify(userData));
-    setCurrentUser(userData);
-  };
-
-  const register = (userData) => {
-    const users = JSON.parse(localStorage.getItem('users')) || [];
-    users.push(userData);
-    localStorage.setItem('users', JSON.stringify(users));
-    localStorage.setItem('currentUser', JSON.stringify(userData));
-    setCurrentUser(userData);
-  };
-
-  const logout = () => {
-    localStorage.removeItem('currentUser');
-    setCurrentUser(null);
-  };
 
   const value = {
     currentUser,
-    login,
-    register,
-    logout,
-    loading
+    setCurrentUser
   };
 
   return (
     <AuthContext.Provider value={value}>
-      {!loading && children}
+      {children}
     </AuthContext.Provider>
   );
 }

@@ -1,15 +1,14 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
-import { useAuth } from "./Context/AuthContext";
-
-const getStorageKey = (userId) => `lunchMealsByDate_${userId}`;
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 function getTodayDate() {
   const today = new Date();
   return today.toISOString().slice(0, 10);
 }
+
+const STORAGE_KEY = "lunchMealsByDate";
 
 const LunchCounter = () => {
   const [date, setDate] = useState(getTodayDate());
@@ -19,68 +18,56 @@ const LunchCounter = () => {
   const [meals, setMeals] = useState({ morning: 0, noon: 0, night: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
-  const { currentUser, logout } = useAuth();
-
-  const STORAGE_KEY = getStorageKey(currentUser?.id);
 
   useEffect(() => {
-    const loadMeals = () => {
-      try {
-        const storedData = localStorage.getItem(STORAGE_KEY);
-        const allMeals = storedData ? JSON.parse(storedData) : {};
-        const todayMeals = allMeals[date] || { morning: 0, noon: 0, night: 0 };
-        setMeals(todayMeals);
-      } catch (error) {
-        console.error("Failed to load meals data:", error);
-        toast.error("Failed to load meals data");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    loadMeals();
-  }, [date, STORAGE_KEY]);
+    try {
+      const storedData = localStorage.getItem(STORAGE_KEY);
+      const allMeals = storedData ? JSON.parse(storedData) : {};
+      const todayMeals = allMeals[date] || { morning: 0, noon: 0, night: 0 };
+      setMeals(todayMeals);
+    } catch (error) {
+      console.error("Failed to load meals data:", error);
+      toast.error("Failed to load meals data");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [date]);
 
   useEffect(() => {
     if (isLoading) return;
 
-    const saveMeals = () => {
-      try {
-        const storedData = localStorage.getItem(STORAGE_KEY);
-        const allMeals = storedData ? JSON.parse(storedData) : {};
-        allMeals[date] = meals;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(allMeals));
-      } catch (error) {
-        console.error("Failed to save meals data:", error);
-        toast.error("Failed to save meals data");
-      }
-    };
-
-    saveMeals();
-  }, [meals, date, isLoading, STORAGE_KEY]);
+    try {
+      const storedData = localStorage.getItem(STORAGE_KEY);
+      const allMeals = storedData ? JSON.parse(storedData) : {};
+      allMeals[date] = meals;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(allMeals));
+    } catch (error) {
+      console.error("Failed to save meals data:", error);
+      toast.error("Failed to save meals data");
+    }
+  }, [meals, date, isLoading]);
 
   const addMeal = (type) => {
-    const value = parseFloat(type === 'morning' ? morning : type === 'noon' ? noon : night);
-    if (isNaN(value)) {
-      toast.warning("Please enter a valid amount");
+    const value = parseFloat(
+      type === "morning" ? morning : type === "noon" ? noon : night
+    );
+    if (isNaN(value) || value <= 0) {
+      toast.warning("Please enter a valid amount greater than zero");
       return;
     }
 
-    if (value <= 0) {
-      toast.warning("Amount must be greater than zero");
-      return;
-    }
-
-    setMeals(prev => ({
+    setMeals((prev) => ({
       ...prev,
-      [type]: prev[type] + value
+      [type]: prev[type] + value,
     }));
 
-    if (type === 'morning') setMorning("");
-    else if (type === 'noon') setNoon("");
+    if (type === "morning") setMorning("");
+    else if (type === "noon") setNoon("");
     else setNight("");
 
-    toast.success(`${type.charAt(0).toUpperCase() + type.slice(1)} meal added: ₹${value.toFixed(2)}`);
+    toast.success(
+      `${type.charAt(0).toUpperCase() + type.slice(1)} meal added: ₹${value.toFixed(2)}`
+    );
   };
 
   const resetDay = () => {
@@ -88,7 +75,7 @@ const LunchCounter = () => {
       <div>
         <p>Are you sure you want to reset all meals for this day?</p>
         <div className="flex justify-center gap-4 mt-2">
-          <button 
+          <button
             onClick={() => {
               setMeals({ morning: 0, noon: 0, night: 0 });
               toast.dismiss();
@@ -98,7 +85,7 @@ const LunchCounter = () => {
           >
             Yes
           </button>
-          <button 
+          <button
             onClick={() => toast.dismiss()}
             className="px-4 py-1 bg-gray-500 text-white rounded"
           >
@@ -106,10 +93,7 @@ const LunchCounter = () => {
           </button>
         </div>
       </div>,
-      {
-        autoClose: false,
-        closeButton: false,
-      }
+      { autoClose: false, closeButton: false }
     );
   };
 
@@ -125,38 +109,17 @@ const LunchCounter = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-100 py-8 px-4 sm:px-6">
-      <ToastContainer
-        position="top-right"
-        autoClose={3000}
-        hideProgressBar={false}
-        newestOnTop={false}
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        theme="light"
-      />
-      
+      <ToastContainer position="top-right" autoClose={3000} theme="light" />
+
       <div className="max-w-6xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
-          <div className="text-center">
-            <h1 className="text-3xl md:text-4xl font-bold text-indigo-800 mb-2">
-              Daily Meal Tracker
-            </h1>
-            <p className="text-indigo-600">
-              Welcome, {currentUser?.name}
-            </p>
-          </div>
-          <button
-            onClick={logout}
-            className="py-2 px-4 bg-gray-200 hover:bg-gray-300 rounded-lg text-gray-800"
-          >
-            Logout
-          </button>
+        <div className="text-center mb-6">
+          <h1 className="text-3xl md:text-4xl font-bold text-indigo-800 mb-2">
+            Daily Meal Tracker
+          </h1>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-8">
+          {/* Input Section */}
           <div className="bg-white rounded-2xl shadow-lg p-6 flex-1">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-indigo-800">Add Expenses</h2>
@@ -172,8 +135,11 @@ const LunchCounter = () => {
             </div>
 
             <div className="space-y-6">
+              {/* Morning */}
               <div className="border-l-4 border-amber-500 pl-4 py-2">
-                <label className="block text-gray-700 font-medium mb-2">Morning Amount (₹)</label>
+                <label className="block text-gray-700 font-medium mb-2">
+                  Morning Amount (₹)
+                </label>
                 <div className="flex gap-3">
                   <input
                     type="number"
@@ -183,7 +149,7 @@ const LunchCounter = () => {
                     className="flex-1 py-3 px-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                   <button
-                    onClick={() => addMeal('morning')}
+                    onClick={() => addMeal("morning")}
                     disabled={!morning}
                     className="py-3 px-6 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-lg transition disabled:opacity-50"
                   >
@@ -192,8 +158,11 @@ const LunchCounter = () => {
                 </div>
               </div>
 
+              {/* Noon */}
               <div className="border-l-4 border-emerald-500 pl-4 py-2">
-                <label className="block text-gray-700 font-medium mb-2">Noon Amount (₹)</label>
+                <label className="block text-gray-700 font-medium mb-2">
+                  Noon Amount (₹)
+                </label>
                 <div className="flex gap-3">
                   <input
                     type="number"
@@ -203,7 +172,7 @@ const LunchCounter = () => {
                     className="flex-1 py-3 px-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                   <button
-                    onClick={() => addMeal('noon')}
+                    onClick={() => addMeal("noon")}
                     disabled={!noon}
                     className="py-3 px-6 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-lg transition disabled:opacity-50"
                   >
@@ -212,8 +181,11 @@ const LunchCounter = () => {
                 </div>
               </div>
 
+              {/* Night */}
               <div className="border-l-4 border-rose-500 pl-4 py-2">
-                <label className="block text-gray-700 font-medium mb-2">Night Amount (₹)</label>
+                <label className="block text-gray-700 font-medium mb-2">
+                  Night Amount (₹)
+                </label>
                 <div className="flex gap-3">
                   <input
                     type="number"
@@ -223,7 +195,7 @@ const LunchCounter = () => {
                     className="flex-1 py-3 px-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                   <button
-                    onClick={() => addMeal('night')}
+                    onClick={() => addMeal("night")}
                     disabled={!night}
                     className="py-3 px-6 bg-rose-500 hover:bg-rose-600 text-white font-semibold rounded-lg transition disabled:opacity-50"
                   >
@@ -241,17 +213,16 @@ const LunchCounter = () => {
             </div>
           </div>
 
+          {/* Summary Section */}
           <div className="bg-white rounded-2xl shadow-lg p-6 flex-1">
             <div className="mb-6">
-              <h2 className="text-xl font-bold text-indigo-800">
-                Daily Summary
-              </h2>
+              <h2 className="text-xl font-bold text-indigo-800">Daily Summary</h2>
               <p className="text-gray-600">
-                {new Date(date).toLocaleDateString('en-US', { 
-                  weekday: 'long', 
-                  year: 'numeric', 
-                  month: 'long', 
-                  day: 'numeric' 
+                {new Date(date).toLocaleDateString("en-US", {
+                  weekday: "long",
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
                 })}
               </p>
             </div>
@@ -267,7 +238,9 @@ const LunchCounter = () => {
                     <p className="text-sm text-gray-500">Breakfast</p>
                   </div>
                 </div>
-                <div className="text-xl font-bold text-amber-700">₹{meals.morning.toFixed(2)}</div>
+                <div className="text-xl font-bold text-amber-700">
+                  ₹{meals.morning.toFixed(2)}
+                </div>
               </div>
 
               <div className="flex justify-between items-center p-4 bg-emerald-50 rounded-lg">
@@ -280,7 +253,9 @@ const LunchCounter = () => {
                     <p className="text-sm text-gray-500">Lunch</p>
                   </div>
                 </div>
-                <div className="text-xl font-bold text-emerald-700">₹{meals.noon.toFixed(2)}</div>
+                <div className="text-xl font-bold text-emerald-700">
+                  ₹{meals.noon.toFixed(2)}
+                </div>
               </div>
 
               <div className="flex justify-between items-center p-4 bg-rose-50 rounded-lg">
@@ -293,17 +268,25 @@ const LunchCounter = () => {
                     <p className="text-sm text-gray-500">Dinner</p>
                   </div>
                 </div>
-                <div className="text-xl font-bold text-rose-700">₹{meals.night.toFixed(2)}</div>
+                <div className="text-xl font-bold text-rose-700">
+                  ₹{meals.night.toFixed(2)}
+                </div>
               </div>
             </div>
 
             <div className="bg-indigo-50 rounded-xl p-6 mb-6">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-bold text-indigo-800">Daily Total</h3>
-                <div className="text-3xl font-bold text-indigo-700">₹{total.toFixed(2)}</div>
+                <div className="text-3xl font-bold text-indigo-700">
+                  ₹{total.toFixed(2)}
+                </div>
               </div>
               <div className="text-sm text-gray-600">
-                Updated at {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                Updated at{" "}
+                {new Date().toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
               </div>
             </div>
 
